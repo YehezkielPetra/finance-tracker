@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Catatan Keuangan — buku kas: permukaan abu netral, satu aksen kuningan, angka tabular.
+   Skala spasi 4px, radius: kontrol 10, kartu 16, popover 12. Satu kurva gerak. */
+:root{
+  --bg:#fafafa;--side:#f4f4f5;--pbg:#ffffff;--pin:#f4f4f5;--hl:#ececee;--inset:#f4f4f5;
+  --pbd:rgba(23,23,23,.08);--pbd2:rgba(23,23,23,.16);
+  --ink:#171717;--ink2:#525252;--muted:#737373;--fl:#525252;
+  --inc:#16a34a;--neg:#dc2626;--exp:#171717;
+  --acc:#c9a55c;--acc-hover:#d4b26e;--acc-ink:#17140a;--acc-text:#7a5c14;
+  --sh:0 1px 2px rgba(0,0,0,.05);--pop-sh:0 8px 24px rgba(0,0,0,.06);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+.dark{
+  --bg:#141415;--side:#0f0f10;--pbg:#19191b;--pin:#232325;--hl:#2a2a2d;--inset:#232325;
+  --pbd:rgba(237,237,237,.08);--pbd2:rgba(237,237,237,.16);
+  --ink:#ededed;--ink2:#a1a1a6;--muted:#85858b;--fl:#a1a1a6;
+  --inc:#4cc38a;--neg:#e5484d;--exp:#ededed;
+  --acc:#c9a55c;--acc-hover:#d4b26e;--acc-ink:#17140a;--acc-text:#d6b56c;
+  --sh:none;--pop-sh:0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+html{font-size:16px}
+body{background:var(--bg);color:var(--ink);font-family:'Geist Variable',system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;font-weight:400;line-height:1.5;min-height:100vh;overflow-x:hidden}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+
+/* ===== Permukaan ===== */
+.card,.glass{position:relative;border-radius:16px;background:var(--pbg);border:1px solid var(--pbd);box-shadow:var(--sh)}
+.scrim{background:var(--side)}
+@media(min-width:1024px){.dash-ui .scrim{border-right:1px solid var(--pbd)}}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;font-size:14px;line-height:20px;color:var(--ink);background:var(--pin);border:1px solid var(--pbd);transition:background-color .15s var(--ease),transform .15s var(--ease)}
+@media(hover:hover){.pill:hover{background:var(--hl)}}
+.btn-gold{background:var(--acc);color:var(--acc-ink);font-weight:500;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:background-color .15s var(--ease),transform .15s var(--ease)}
+@media(hover:hover){.btn-gold:hover{background:var(--acc-hover)}}
+button:disabled{opacity:.5;cursor:not-allowed}
+.seg{border-radius:10px;padding:12px;font-size:14px;line-height:20px;background:var(--pin);border:1px solid var(--pbd);color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.seg.on{background:var(--hl);border-color:var(--pbd2);color:var(--ink);font-weight:500}
+.chip{padding:4px 12px;border-radius:8px;font-size:14px;line-height:20px;background:var(--pin);border:1px solid var(--pbd);transition:background-color .15s var(--ease)}
+.chip.edit{cursor:pointer}
+@media(hover:hover){.chip.edit:hover{background:var(--hl)}}
+
+/* ===== Teks ===== */
+.lbl{font-size:13px;line-height:20px;font-weight:500;color:var(--ink2)}
+.val{font-size:28px;line-height:32px;font-weight:500;margin-top:4px}
+#s-bal{display:inline-block;font-size:clamp(2rem,4vw,2.5rem);line-height:48px;padding-bottom:4px;border-bottom:3px double var(--pbd2)} /* garis ganda buku kas */
+#s-in{color:var(--inc)}#s-out{color:var(--ink)}
+.inc{color:var(--inc)}.exp{color:var(--ink)}.neg{color:var(--neg)}
+.muted{color:var(--ink2)}.ink{color:var(--ink)}
+.trk{background:var(--pin)}
+.fillg{background:var(--muted)}.fillg.lead{background:var(--acc)}
+.bud{background:var(--ink2)}.bud.warn{background:var(--acc)}.bud.over{background:var(--neg)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+@media(max-width:380px){.val{font-size:24px}.pill{padding:0 8px}}
+
+/* ===== Gerak: satu kurva, transform dan opacity saja ===== */
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+@keyframes grow{from{transform:scaleY(0)}}
+.enter{animation:enter .3s var(--ease) both}
+.shake{animation:shake .3s var(--ease)}
+.squash{transition:transform .15s var(--ease),background-color .15s var(--ease)}.squash:active{transform:scale(.98)}
+.backdrop{visibility:hidden;background:transparent;transition:background-color .2s var(--ease),visibility .2s}
+.backdrop.open{visibility:visible;background:rgba(0,0,0,.5)}
+.sheet{transform:translateY(100%);transition:transform .3s var(--ease)}
+.backdrop.open .sheet{transform:translateY(0)}.sheet.drag{transition:none}
+#tx-form{border-radius:16px 16px 0 0;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+@media(min-width:640px){#tx-form{border-radius:16px}}
+@media(max-height:620px){#tx-form{max-height:100dvh;overflow-y:auto}}
+.bar{transform-origin:left;transition:transform .4s var(--ease)}
+.tb{transform-box:fill-box;transform-origin:bottom;animation:grow .4s var(--ease) both}
+.scroll{overscroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-delay:0ms!important}}
+#add{bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+
+/* ===== Kolom isian dengan label mengambang ===== */
+.fld{position:relative;padding-top:20px;min-width:0}
+.fld>label{position:absolute;left:13px;top:34px;font-size:16px;line-height:20px;color:var(--muted);white-space:nowrap;pointer-events:none;transform-origin:left top;transition:transform .2s var(--ease),color .15s var(--ease)}
+.fld.al>label,.fld:focus-within>label,.inp:not(:placeholder-shown)+label,.inp:-webkit-autofill+label{transform:translate(-8px,-30px) scale(.75);color:var(--fl);font-weight:500}
+.inp{width:100%;min-width:0;height:48px;padding:0 12px;font-size:16px;border-radius:10px;background:var(--pin);color:var(--ink);border:1px solid var(--pbd2);outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.inp:focus{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
+.inp::placeholder{color:transparent}
+.inp.has-eye{padding-right:48px}
+.pw-eye{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:color .15s var(--ease)}
+.pw-eye:hover{color:var(--ink)}.pw-eye[aria-pressed=true]{color:var(--acc-text)}
+
+/* ===== Dashboard ===== */
+body.dash{background:var(--bg)}
+.dash-ui .hero{overflow:hidden}
+.dash-ui .row{transition:background-color .15s var(--ease),transform .15s var(--ease)}
+@media(hover:hover){.dash-ui .row:hover{background:var(--hl)}}
+.bal-eye{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.bal-eye:hover{background:var(--hl);color:var(--ink)}
+.icon-btn{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.icon-btn:hover{background:var(--hl);color:var(--ink)}
+
+/* ===== Kalender ===== */
+.dp{position:relative}
+.dp__trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:48px;padding:0 12px;border:1px solid var(--pbd2);border-radius:10px;background:var(--pin);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.dp__trigger:focus-visible,.dp__trigger[aria-expanded=true]{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
+.dp__ico{display:inline-flex;flex:none;color:var(--muted)}
+.dp__pop{position:absolute;z-index:40;width:300px;max-width:calc(100vw - 24px);padding:12px;border-radius:16px;background:var(--pbg);border:1px solid var(--pbd2);box-shadow:var(--pop-sh);transform-origin:top left;animation:dp-in .18s var(--ease) both;left:0}
+.dp__pop:not([data-up]){top:calc(100% + 8px)}
+.dp__pop[data-up]{bottom:calc(100% + 8px);transform-origin:bottom left}
+.dp__pop[data-right]{left:auto;right:0}
+.dp__pop[data-closing]{animation:dp-out .12s var(--ease) both}
+@keyframes dp-in{from{opacity:0;transform:translateY(-4px)}}
+@keyframes dp-out{to{opacity:0}}
+.dp__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dp__title{padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
+button.dp__title:hover,.dp__nav:hover{background:var(--hl)}
+.dp__nav{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;transition:background-color .15s var(--ease)}
+.dp__grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp__dow{padding:4px 0;font-size:12px;color:var(--muted)}
+.dp__day{display:grid;place-items:center;aspect-ratio:1;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background-color .15s var(--ease)}
+.dp__day:hover{background:var(--hl)}.dp__day:active{transform:scale(.97)}
+.dp__day.out{color:var(--muted);opacity:.6}
+.dp__day.today{box-shadow:inset 0 0 0 1px var(--acc)}
+.dp__day.sel{background:var(--acc);color:var(--acc-ink);font-weight:500;box-shadow:none;opacity:1}
+.dp__months{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.dp__months .dp__day{aspect-ratio:auto;height:44px}
+.dp__foot{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--pbd)}
+.dp__link{padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--acc-text);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.dp__link:hover{background:var(--hl)}
+
+/* scrollbar tipis, tanpa panah angka */
+*{scrollbar-width:thin;scrollbar-color:var(--pbd2) transparent}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}

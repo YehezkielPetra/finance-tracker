@@ -1,0 +1,18 @@
+﻿#toasts{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:60;width:min(356px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+#toasts>*{pointer-events:auto}
+.swipe-toast{--st-bg:var(--pin);--st-ink:var(--ink);--st-fuse:var(--acc);--st-radius:12px;--st-slide:300ms;--st-gap:8px;--e:cubic-bezier(.22,1,.36,1);display:grid;grid-template-rows:1fr;width:100%;color:var(--st-ink);font-size:14px;line-height:20px;transition:grid-template-rows var(--st-slide) var(--e)}
+.swipe-toast[data-mounted=false],.swipe-toast[data-phase=closing],.swipe-toast[data-phase=gone]{grid-template-rows:0fr}
+.swipe-toast[data-phase=closing]{transition-duration:240ms}.swipe-toast[data-phase=gone]{transition-duration:200ms}
+.swipe-toast__gate{min-height:0}
+.swipe-toast__lift{margin-top:var(--st-gap);opacity:1;transform:none;transition:transform var(--st-slide) var(--e),opacity 200ms var(--e)}
+.swipe-toast[data-mounted=false] .swipe-toast__lift,.swipe-toast[data-phase=closing] .swipe-toast__lift,.swipe-toast[data-phase=gone] .swipe-toast__lift{opacity:0;transform:translateY(100%)}
+.swipe-toast[data-phase=closing] .swipe-toast__lift{transition-duration:240ms,200ms}
+.swipe-toast[data-phase=gone] .swipe-toast__lift{visibility:hidden}
+.swipe-toast__card{position:relative;display:flex;align-items:center;gap:8px;padding:16px;border-radius:var(--st-radius);overflow:hidden;background:var(--st-bg);box-shadow:inset 0 0 0 1px var(--pbd2),var(--pop-sh);cursor:grab;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.swipe-toast__card[data-swiping]{cursor:grabbing}
+.swipe-toast__body{display:flex;flex:1 1 auto;flex-direction:column;gap:0;min-width:0}
+.swipe-toast__title{font-weight:500}
+.swipe-toast__desc{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swipe-toast__action{flex:none;height:28px;padding:0 12px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:transform .15s var(--e)}
+.swipe-toast__action:active{transform:scale(.98)}
+.swipe-toast__fuse{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--st-fuse);transform-origin:left center;pointer-events:none}

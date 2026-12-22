@@ -1,0 +1,10 @@
+node_modules/
+client/node_modules/
+public/
+.vercel/
+.env
+*.log
+
+.vercel
+.env*
+client/dist/
