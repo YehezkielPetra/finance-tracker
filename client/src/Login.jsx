@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, useApp, LangButton } from './lib.jsx';
 import { Input } from './Field.jsx';
 import { scribble } from './scribble.js';
-
-const Lightfall = lazy(() => import('./components/Lightfall.jsx')); // WebGL dimuat terpisah agar bundel utama tetap kecil
+import Lightfall from './components/Lightfall.jsx';
 
 export default function Login({ onAuth }) {
   const { t, dark } = useApp(), box = useRef();
@@ -23,9 +22,7 @@ export default function Login({ onAuth }) {
   return (
     <main className="relative">
       <div className="fixed inset-0" aria-hidden="true">
-        <Suspense fallback={null}>
-          <Lightfall colors={['#c9a55c', '#ecd9a6', '#ffffff']} backgroundColor="#c9a55c" backgroundGlow={0.14} speed={0.25} streakCount={3} streakWidth={0.8} twinkle={0.4} headGlow={0.6} bloom={0.4} />
-        </Suspense>
+        <Lightfall colors={['#c9a55c', '#ecd9a6', '#ffffff']} backgroundColor="#c9a55c" backgroundGlow={0.14} speed={0.25} streakCount={3} streakWidth={0.8} twinkle={0.4} headGlow={0.6} bloom={0.4} />
       </div>
       <div className="relative grid lg:grid-cols-2 min-h-screen">
       <div className="fixed top-4 right-4 z-30"><LangButton /></div>
