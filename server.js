@@ -22,7 +22,10 @@ app.use('/api', (req, res, next) => (req.method === 'GET' || req.get('x-requeste
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: Number(process.env.AUTH_RATE_LIMIT) || 10, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' } });
 app.use('/api/auth/login', authLimiter); app.use('/api/auth/register', authLimiter); app.use('/api/profile', authLimiter);
-if (USE_DIST) app.use(express.static(DIST));
+if (USE_DIST) app.use(express.static(DIST, {
+  etag: false, lastModified: false,
+  setHeaders: (res, p) => res.setHeader('Cache-Control', p.endsWith('.html') ? 'no-store' : 'public, max-age=31536000, immutable')
+}));
 else app.get(/^\/(?!api\/).*/, (req, res) => res.status(503).type('text/plain').send('Frontend belum dibuild. Jalankan: npm run build:client'));
 
 const wrap = fn => (req, res, next) => fn(req, res).catch(next);
