@@ -6,18 +6,21 @@ import Lightfall from './components/Lightfall.jsx';
 
 export default function Login({ onAuth }) {
   const { t, dark } = useApp(), box = useRef();
-  const [reg, setReg] = useState(false), [f, setF] = useState({ name: '', email: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [reg, setReg] = useState(false), [f, setF] = useState({ name: '', email: '', password: '', confirm: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { // halaman login selalu tampil dalam mode gelap
     document.documentElement.classList.add('dark');
     return () => document.documentElement.classList.toggle('dark', dark);
   }, [dark]);
   const set = k => e => setF({ ...f, [k]: e.target.value });
+  const shake = () => { const b = box.current; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
   const go = async e => {
-    e.preventDefault(); if (busy) return; setBusy(true);
+    e.preventDefault(); if (busy) return; setErr('');
+    if (reg && f.password !== f.confirm) { setErr(t('Konfirmasi password tidak cocok')); shake(); return; }
+    setBusy(true);
     try {
-      const u = await api('/auth/' + (reg ? 'register' : 'login'), { method: 'POST', body: f });
+      const u = await api('/auth/' + (reg ? 'register' : 'login'), { method: 'POST', body: reg ? { name: f.name, email: f.email, password: f.password } : { email: f.email, password: f.password } });
       await scribble(async () => { onAuth(u); await new Promise(r => setTimeout(r, 450)); });
-    } catch (er) { setErr(t(er.message)); const b = box.current; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); setBusy(false); }
+    } catch (er) { setErr(t(er.message)); shake(); setBusy(false); }
   };
   return (
     <main className="relative">
@@ -40,10 +43,11 @@ export default function Login({ onAuth }) {
           <h2 className="text-2xl font-medium mb-2">{t(reg ? 'Buat akun' : 'Masuk')}</h2>
           {reg && <Input label={t('Nama')} value={f.name} onChange={set('name')} />}
           <Input label="Email" type="email" value={f.email} onChange={set('email')} />
-          <Input label={t('Password (min. 8 karakter)')} type="password" value={f.password} onChange={set('password')} />
-          <p className="text-sm exp min-h-[1.25rem]">{err}</p>
+          <Input label={t('Password (min. 8 karakter)')} type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
+          {reg && <Input label={t('Konfirmasi password')} type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />}
+          <p className="text-sm neg min-h-[1.25rem]">{err}</p>
           <button className="squash btn-gold w-full py-3" disabled={busy}>{t(reg ? 'Daftar' : 'Masuk')}</button>
-          <button type="button" className="text-sm muted w-full" onClick={() => { setReg(!reg); setErr(''); }}>{t(reg ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar')}</button>
+          <button type="button" className="text-sm muted w-full" onClick={() => { setReg(!reg); setF(x => ({ ...x, confirm: '' })); setErr(''); }}>{t(reg ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar')}</button>
         </form>
       </section>
     </div></main>
