@@ -1,11 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { api, useApp, LangButton } from './lib.jsx';
 import { Input } from './Field.jsx';
 import { scribble } from './scribble.js';
 
+const Lightfall = lazy(() => import('./components/Lightfall.jsx')); // WebGL dimuat terpisah agar bundel utama tetap kecil
+
 export default function Login({ onAuth }) {
-  const { t } = useApp(), box = useRef();
+  const { t, dark } = useApp(), box = useRef();
   const [reg, setReg] = useState(false), [f, setF] = useState({ name: '', email: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { // halaman login selalu tampil dalam mode gelap
+    document.documentElement.classList.add('dark');
+    return () => document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const go = async e => {
     e.preventDefault(); if (busy) return; setBusy(true);
@@ -15,13 +21,19 @@ export default function Login({ onAuth }) {
     } catch (er) { setErr(t(er.message)); const b = box.current; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); setBusy(false); }
   };
   return (
-    <main><div className="grid lg:grid-cols-2 min-h-screen">
+    <main className="relative">
+      <div className="fixed inset-0" aria-hidden="true">
+        <Suspense fallback={null}>
+          <Lightfall colors={['#c9a55c', '#ecd9a6', '#ffffff']} backgroundColor="#c9a55c" backgroundGlow={0.14} speed={0.25} streakCount={3} streakWidth={0.8} twinkle={0.4} headGlow={0.6} bloom={0.4} />
+        </Suspense>
+      </div>
+      <div className="relative grid lg:grid-cols-2 min-h-screen">
       <div className="fixed top-4 right-4 z-30"><LangButton /></div>
-      <section className="scrim hidden lg:flex flex-col justify-between p-14">
+      <section className="hidden lg:flex flex-col justify-between p-14" style={{ background: 'linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent), transparent 85%)' }}>
         <p className="font-medium">{t('Catatan Keuangan')}</p>
         <div className="space-y-6">
           <h1 className="text-5xl font-medium leading-[1.1]">{t('Pemasukan dan pengeluaran,')}<br />{t('tercatat per bulan')}</h1>
-          <p className="muted max-w-sm">{t('Catat transaksi harian, atur budget per kategori, dan biarkan tagihan rutin tercatat otomatis. Data bisa diekspor dan diimpor lewat CSV.')}</p>
+          <p className="max-w-sm" style={{ color: 'var(--ink2)' }}>{t('Catat transaksi harian, atur budget per kategori, dan biarkan tagihan rutin tercatat otomatis. Data bisa diekspor dan diimpor lewat CSV.')}</p>
         </div>
         <p className="muted text-sm">{t('Rupiah · Budget bulanan · Transaksi berulang')}</p>
       </section>
