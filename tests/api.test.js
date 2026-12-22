@@ -149,8 +149,12 @@ test('transaksi berulang: jatuh tempo, anti-ganda, akhir bulan, mingguan', async
   await A.req('DELETE', '/api/recurring/' + list[0].id); assert.equal((await A.req('GET', '/api/recurring')).data.length, 2);
 });
 
-test('profil: ganti nama, email, dan password', async () => {
-  let r = await A.req('PUT', '/api/profile', { name: 'Ayu Baru', email: 'ayu@example.com' }); assert.equal(r.status, 200); assert.equal(r.data.name, 'Ayu Baru');
+test('profil: ganti nama, email, mata uang, dan password', async () => {
+  let r = await A.req('PUT', '/api/profile', { name: 'Ayu Baru', email: 'ayu@example.com' }); assert.equal(r.status, 200); assert.equal(r.data.name, 'Ayu Baru'); assert.equal(r.data.currency, 'IDR');
+  r = await A.req('PUT', '/api/profile', { name: 'Ayu Baru', email: 'ayu@example.com', currency: 'USD' }); assert.equal(r.status, 200); assert.equal(r.data.currency, 'USD');
+  assert.equal((await A.req('GET', '/api/auth/me')).data.currency, 'USD');
+  r = await A.req('PUT', '/api/profile', { name: 'Ayu Baru', email: 'ayu@example.com', currency: 'VND' }); assert.equal(r.status, 200); assert.equal(r.data.currency, 'VND');
+  assert.equal((await A.req('PUT', '/api/profile', { name: 'Ayu Baru', email: 'ayu@example.com', currency: 'EUR' })).status, 400);
   assert.equal((await A.req('PUT', '/api/profile', { name: 'Ayu', email: 'baru@example.com' })).status, 403, 'ganti email wajib password');
   assert.equal((await A.req('PUT', '/api/profile', { name: 'Ayu', email: 'baru@example.com', current_password: 'salahsalah' })).status, 403);
   assert.equal((await A.req('PUT', '/api/profile', { name: 'Ayu', email: 'budi@example.com', current_password: 'password123' })).status, 409);

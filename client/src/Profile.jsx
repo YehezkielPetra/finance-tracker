@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
-import { api, useApp, useToast, LangButton, ThemeButton } from './lib.jsx';
-import { Input } from './Field.jsx';
+import { api, CURRENCIES, useApp, useToast, LangButton, ThemeButton } from './lib.jsx';
+import { Input, Select } from './Field.jsx';
 import HoldButton from './components/HoldButton.jsx';
 import { scribble } from './scribble.js';
 
 export default function Profile({ user, onBack, onUpdate, onDeleted }) {
   const { t } = useApp(), notify = useToast();
-  const [f, setF] = useState({ name: user.name, email: user.email, pw: '' }), [p, setP] = useState({ cur: '', next: '', again: '' });
+  const [f, setF] = useState({ name: user.name, email: user.email, currency: user.currency || 'IDR', pw: '' }), [p, setP] = useState({ cur: '', next: '', again: '' });
   const [e1, setE1] = useState(''), [e2, setE2] = useState(''), [dp, setDp] = useState(''), [e3, setE3] = useState(''), [busy, setBusy] = useState(false);
   const emailChanged = f.email.trim().toLowerCase() !== user.email;
   useEffect(() => { document.body.classList.add('dash'); return () => document.body.classList.remove('dash'); }, []);
 
   const save = async e => {
     e.preventDefault(); if (busy) return; setE1(''); setBusy(true);
-    try { const u = await api('/profile', { method: 'PUT', body: { name: f.name, email: f.email, current_password: emailChanged ? f.pw : undefined } }); onUpdate(u); setF({ ...f, pw: '' }); notify({ title: t('Profil diperbarui') }); }
+    try { const u = await api('/profile', { method: 'PUT', body: { name: f.name, email: f.email, currency: f.currency, current_password: emailChanged ? f.pw : undefined } }); onUpdate(u); setF({ ...f, pw: '' }); notify({ title: t('Profil diperbarui') }); }
     catch (er) { setE1(t(er.message)); } finally { setBusy(false); }
   };
   const savePw = async e => {
@@ -42,6 +42,7 @@ export default function Profile({ user, onBack, onUpdate, onDeleted }) {
           <p className="lbl">{t('Informasi akun')}</p>
           <Input label={t('Nama')} required maxLength={100} value={f.name} onChange={set(f, setF, 'name')} />
           <Input label="Email" type="email" required autoComplete="email" value={f.email} onChange={set(f, setF, 'email')} />
+          <Select label={t('Mata uang')} value={f.currency} onChange={v => setF({ ...f, currency: v })} options={Object.entries(CURRENCIES).map(([value, c]) => ({ value, label: c.label }))} />
           {emailChanged && <><p className="text-sm muted">{t('Masukkan password saat ini untuk mengganti email.')}</p>
             <Input label={t('Password saat ini')} type="password" required autoComplete="current-password" value={f.pw} onChange={set(f, setF, 'pw')} /></>}
           <p className="text-sm exp min-h-[1.25rem]">{e1}</p>

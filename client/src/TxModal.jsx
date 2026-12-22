@@ -6,7 +6,7 @@ import HoldButton from './components/HoldButton.jsx';
 
 // tx: null = tertutup, {} = baru, {id,...} = edit
 export default function TxModal({ tx, cats, onClose, onSaved, onDelete }) {
-  const { t } = useApp(), open = tx !== null, sheet = useRef(), amt = useRef(), y0 = useRef(null);
+  const { t, currency } = useApp(), open = tx !== null, sheet = useRef(), amt = useRef(), y0 = useRef(null);
   const [type, setType] = useState('expense'), [amount, setAmount] = useState(''), [cat, setCat] = useState(''), [date, setDate] = useState(''), [note, setNote] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const opts = cats.filter(c => c.type === 'both' || c.type === type);
   useEffect(() => { if (!open) return; setType(tx.type || 'expense'); setAmount(tx.amount ?? ''); setCat(tx.category_id ? String(tx.category_id) : ''); setDate(tx.transaction_date || ymd(new Date())); setNote(tx.note || ''); setErr(''); }, [tx]);
@@ -37,7 +37,7 @@ export default function TxModal({ tx, cats, onClose, onSaved, onDelete }) {
         <div className="grid grid-cols-2 gap-2">
           {[['expense', 'Pengeluaran'], ['income', 'Pendapatan']].map(([v, l]) => <button key={v} type="button" onClick={() => setType(v)} className={`squash seg ${type === v ? 'on' : ''}`}>{t(l)}</button>)}
         </div>
-        <div ref={amt}><Input label={t('Nominal (Rp)')} type="number" inputMode="decimal" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></div>
+        <div ref={amt}><Input label={`${t('Nominal')} (${currency})`} type="number" inputMode="decimal" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} /></div>
         <Select label={t('Kategori')} value={cat} onChange={setCat} options={opts.map(c => ({ value: String(c.id), label: t(c.name) }))} />
         <DatePicker label={t('Tanggal')} value={date} onChange={setDate} />
         <Input label={t('Catatan (opsional)')} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />

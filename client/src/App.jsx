@@ -22,7 +22,7 @@ function ToastProvider({ children }) {
 }
 
 function Root() {
-  const { t } = useApp(), notify = useToast(), latest = useRef({}), busy = useRef(false);
+  const { t, setCurrency } = useApp(), notify = useToast(), latest = useRef({}), busy = useRef(false);
   latest.current = { t, notify };
   const [user, setUser] = useState(undefined), [view, setView] = useState('dash');
 
@@ -47,7 +47,7 @@ function Root() {
     return () => bc && bc.close();
   }, []);
 
-  useEffect(() => { if (user) busy.current = false; }, [user]);
+  useEffect(() => { if (user) { busy.current = false; if (user.currency) setCurrency(user.currency); } }, [user, setCurrency]);
   useEffect(() => { const h = () => user && expire(); addEventListener('session-expired', h); return () => removeEventListener('session-expired', h); }, [user, expire]);
 
   // Tidak aktif: peringatan 1 menit sebelumnya, lalu keluar otomatis. Jika aktif, sesi server diperpanjang berkala.

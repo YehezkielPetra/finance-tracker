@@ -44,7 +44,7 @@ export function CsvTools({ from, to, onDone }) {
 }
 
 export function Recurring({ cats, recs, refresh, run }) {
-  const { t, rp, fmtDate } = useApp(), notify = useToast();
+  const { t, rp, currency, fmtDate } = useApp(), notify = useToast();
   const [f, setF] = useState({ type: 'expense', category_id: '', amount: '', frequency: 'monthly', start_date: ymd(new Date()), note: '' });
   const opts = cats.filter(c => c.type === 'both' || c.type === f.type), [busy, setBusy] = useState(false);
   useEffect(() => { if (!opts.some(c => String(c.id) === f.category_id)) setF(x => ({ ...x, category_id: opts[0] ? String(opts[0].id) : '' })); }, [f.type, cats]);
@@ -64,7 +64,7 @@ export function Recurring({ cats, recs, refresh, run }) {
       <form onSubmit={add} className="grid grid-cols-2 gap-2">
         <Select label={t('Tipe')} value={f.type} onChange={v => setF({ ...f, type: v })} options={[{ value: 'expense', label: t('Pengeluaran') }, { value: 'income', label: t('Pendapatan') }]} />
         <Select label={t('Kategori')} value={f.category_id} onChange={v => setF({ ...f, category_id: v })} options={opts.map(c => ({ value: String(c.id), label: t(c.name) }))} />
-        <Input label={t('Nominal (Rp)')} type="number" inputMode="decimal" min="1" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} />
+        <Input label={`${t('Nominal')} (${currency})`} type="number" inputMode="decimal" step="any" min="0.01" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} />
         <Select label={t('Frekuensi')} value={f.frequency} onChange={v => setF({ ...f, frequency: v })} options={[{ value: 'monthly', label: t('Bulanan') }, { value: 'weekly', label: t('Mingguan') }]} />
         <DatePicker label={t('Mulai tanggal')} value={f.start_date} onChange={v => setF({ ...f, start_date: v })} />
         <Input label={t('Catatan (opsional)')} maxLength={500} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />

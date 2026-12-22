@@ -54,7 +54,7 @@ const credSchema = z.object({ email: z.string().email().max(255).transform(s => 
 app.post('/api/auth/register', wrap(async (req, res) => {
   const { name, ...c } = parse(credSchema.extend({ name: z.string().min(1).max(100) }), req.body);
   try {
-    const { rows } = await pool.query('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id,name,email',
+    const { rows } = await pool.query('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id,name,email,currency',
       [name, c.email, await bcrypt.hash(c.password, 12)]);
     login(res, rows[0].id); res.status(201).json(rows[0]);
   } catch (e) { if (e.code === '23505') throw Object.assign(new Error('Email sudah terdaftar'), { status: 409 }); throw e; }
@@ -64,11 +64,11 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [c.email]);
   if (!(await bcrypt.compare(c.password, rows[0] ? rows[0].password_hash : DUMMY)) || !rows[0])
     throw Object.assign(new Error('Email atau password salah'), { status: 401 });
-  login(res, rows[0].id, rows[0].token_version); res.json({ id: rows[0].id, name: rows[0].name, email: rows[0].email });
+  login(res, rows[0].id, rows[0].token_version); res.json({ id: rows[0].id, name: rows[0].name, email: rows[0].email, currency: rows[0].currency });
 }));
 app.post('/api/auth/logout', (req, res) => res.clearCookie('token', COOKIE).json({ ok: true }));
 app.get('/api/auth/me', auth, wrap(async (req, res) => {
-  const { rows } = await pool.query('SELECT id,name,email FROM users WHERE id=$1', [req.uid]);
+  const { rows } = await pool.query('SELECT id,name,email,currency FROM users WHERE id=$1', [req.uid]);
   rows[0] ? res.json(rows[0]) : res.status(401).json({ error: 'Belum login' });
 }));
 
@@ -147,11 +147,11 @@ app.get('/api/summary', auth, wrap(async (req, res) => {
 
 // ---- Profil ----
 app.put('/api/profile', auth, wrap(async (req, res) => {
-  const d = parse(z.object({ name: z.string().trim().min(1).max(100), email: z.string().email().max(255).transform(s => s.toLowerCase()), current_password: z.string().max(72).optional() }), req.body);
+  const d = parse(z.object({ name: z.string().trim().min(1).max(100), email: z.string().email().max(255).transform(s => s.toLowerCase()), currency: z.enum(['IDR', 'USD', 'VND']).optional(), current_password: z.string().max(72).optional() }), req.body);
   const u = (await pool.query('SELECT * FROM users WHERE id=$1', [req.uid])).rows[0];
   if (d.email !== u.email && !(d.current_password && await bcrypt.compare(d.current_password, u.password_hash)))
     throw Object.assign(new Error('Password saat ini salah'), { status: 403 });
-  try { res.json((await pool.query('UPDATE users SET name=$1,email=$2 WHERE id=$3 RETURNING id,name,email', [d.name, d.email, req.uid])).rows[0]); }
+  try { res.json((await pool.query('UPDATE users SET name=$1,email=$2,currency=$3 WHERE id=$4 RETURNING id,name,email,currency', [d.name, d.email, d.currency || u.currency, req.uid])).rows[0]); }
   catch (e) { if (e.code === '23505') throw Object.assign(new Error('Email sudah terdaftar'), { status: 409 }); throw e; }
 }));
 app.delete('/api/profile', auth, wrap(async (req, res) => {

@@ -8,13 +8,13 @@ import { scribble } from './scribble.js';
 import { Icon } from './Icons.jsx';
 
 function Money({ v, id, cls = '', hide }) { // secondary action: angka menghitung naik
-  const { rp, t } = useApp(), [x, setX] = useState(v), from = useRef(v);
+  const { rp, t, curSym } = useApp(), [x, setX] = useState(v), from = useRef(v);
   useEffect(() => {
     const a = from.current, t0 = performance.now(); let raf;
     const step = t => { const k = Math.min(1, (t - t0) / 600); setX(a + (v - a) * (1 - (1 - k) ** 3)); if (k < 1) raf = requestAnimationFrame(step); else from.current = v; };
     raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
   }, [v]);
-  return <p id={id} className={'val ' + cls} aria-label={hide ? t('Disembunyikan') : undefined}>{hide ? 'Rp ••••••' : rp(x)}</p>;
+  return <p id={id} className={'val ' + cls} aria-label={hide ? t('Disembunyikan') : undefined}>{hide ? `${curSym} ••••••` : rp(x)}</p>;
 }
 
 function Trend({ rows }) {
@@ -41,7 +41,7 @@ function Trend({ rows }) {
 }
 
 export default function Dashboard({ user, onLogout, onProfile }) {
-  const { t, rp, fmtDate, fmtMonth, tz, setDark } = useApp(), notify = useToast(), n = new Date();
+  const { t, rp, currency, fmtDate, fmtMonth, tz } = useApp(), notify = useToast(), n = new Date();
   const [from, setFrom] = useState(ymd(new Date(n.getFullYear(), n.getMonth(), 1))), [to, setTo] = useState(ymd(new Date(n.getFullYear(), n.getMonth() + 1, 0)));
   const [f, setF] = useState({ type: '', cat: '', q: '' }), [cats, setCats] = useState([]), [rows, setRows] = useState([]), [buds, setBuds] = useState([]), [recs, setRecs] = useState([]), [trend, setTrend] = useState([]);
   const [sum, setSum] = useState({ income: 0, expense: 0, balance: 0, byCategory: [] }), [modal, setModal] = useState(null), [hide, setHide] = useState(() => localStorage.hideBalance === '1'), [tick, setTick] = useState(0);
@@ -123,7 +123,7 @@ export default function Dashboard({ user, onLogout, onProfile }) {
               <button type="button" className="icon-btn" aria-label={t('Hapus')} onClick={async () => { await api('/budgets/' + b.category_id, { method: 'DELETE' }); refresh(); }}><Icon n="x" /></button></div></div>; }) : <p className="text-sm muted">{t('Belum ada budget')}</p>}</div>
           <form onSubmit={setBudget} className="flex gap-2">
             <Select cls="flex-1" label={t('Kategori')} value={bc} onChange={setBc} options={budCats.map(c => ({ value: String(c.id), label: t(c.name) }))} />
-            <Input cls="flex-1" label={t('Batas (Rp)')} type="number" inputMode="decimal" step="any" min="1" value={ba} onChange={e => setBa(e.target.value)} />
+            <Input cls="flex-1" label={`${t('Batas')} (${currency})`} type="number" inputMode="decimal" step="any" min="0.01" value={ba} onChange={e => setBa(e.target.value)} />
             <button className="squash btn-gold px-5 self-end h-12" disabled={!!busy}>{t('Atur')}</button></form></section>
         <Recurring cats={cats} recs={recs} refresh={refresh} run={run} />
       </aside>
