@@ -43,7 +43,7 @@ export default function Login({ onAuth }) {
           <h2 className="text-2xl font-medium mb-2">{t(reg ? 'Buat akun' : 'Masuk')}</h2>
           {reg && <Input label={t('Nama')} value={f.name} onChange={set('name')} />}
           <Input label="Email" type="email" value={f.email} onChange={set('email')} />
-          <Input label={t('Password (min. 8 karakter)')} type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
+          <Input label={t(reg ? 'Password (min. 8 karakter)' : 'Password')} type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
           {reg && <Input label={t('Konfirmasi password')} type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />}
           <p className="text-sm neg min-h-[1.25rem]">{err}</p>
           <button className="squash btn-gold w-full py-3" disabled={busy}>{t(reg ? 'Daftar' : 'Masuk')}</button>
