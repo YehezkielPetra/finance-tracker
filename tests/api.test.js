@@ -50,6 +50,13 @@ test('registrasi, login, logout, dan cookie sesi', async () => {
   const L = agent();
   assert.equal((await L.req('POST', '/api/auth/login', { email: 'AYU@example.com', password: 'password123' })).status, 200);
   await L.req('POST', '/api/auth/logout'); assert.equal((await L.req('GET', '/api/auth/me')).status, 401);
+  const R = agent();
+  r = await R.req('POST', '/api/auth/login', { email: 'ayu@example.com', password: 'password123', remember: true });
+  assert.equal(r.status, 200); assert.equal(r.data.remember, true);
+  assert.ok(/max-age=2592000/i.test(r.headers.getSetCookie().join(';')), 'remember me harus memberi cookie 30 hari');
+  r = await R.req('GET', '/api/auth/me'); assert.equal(r.data.remember, true);
+  assert.ok(/max-age=2592000/i.test(r.headers.getSetCookie().join(';')), 'sliding cookie tetap mempertahankan 30 hari');
+  await R.req('POST', '/api/auth/logout'); assert.equal((await R.req('GET', '/api/auth/me')).status, 401);
   assert.equal((await B.req('POST', '/api/auth/register', { name: 'Budi', email: 'budi@example.com', password: 'password123' })).status, 201);
   cats = (await A.req('GET', '/api/categories')).data; assert.ok(cats.length >= 7);
 });

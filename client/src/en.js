@@ -1,7 +1,7 @@
 export const EN = {'Tema':'Theme','Mata uang':'Currency','Nominal':'Amount','Batas':'Limit','Pemasukan dan pengeluaran,':'Income and expenses,','tercatat per bulan':'recorded by month','Catat transaksi harian, atur budget per kategori, dan biarkan tagihan rutin tercatat otomatis. Data bisa diekspor dan diimpor lewat CSV.':'Log daily transactions, set a budget per category, and let recurring bills record themselves. Data can be exported and imported as CSV.','Rupiah · Budget bulanan · Transaksi berulang':'Rupiah · Monthly budget · Recurring transactions','Buat akun':'Create account','Maksimal 1000 baris per impor':'Maximum 1000 rows per import','Batal':'Cancel','Catatan Keuangan':'Finance Tracker','Uangmu,':'Your money,','tercatat jernih.':'clearly recorded.',
 'Catat pemasukan dan pengeluaran harian dalam hitungan detik, lihat arus kas bulananmu sekilas.':'Log daily income and expenses in seconds and see your monthly cash flow at a glance.',
 'Cepat · Sederhana · Pribadi':'Fast · Simple · Private','Selamat datang':'Welcome',
-'Nama':'Name','Password (min. 8 karakter)':'Password (min. 8 characters)','Konfirmasi password':'Confirm password','Masuk':'Log in','Daftar':'Sign up',
+'Nama':'Name','Password (min. 8 karakter)':'Password (min. 8 characters)','Konfirmasi password':'Confirm password','Ingat saya (30 hari)':'Remember me (30 days)','Masuk':'Log in','Daftar':'Sign up',
 'Belum punya akun? Daftar':'No account yet? Sign up','Sudah punya akun? Masuk':'Already have an account? Log in',
 'Halo,':'Hello,','Keluar':'Log out','Saldo bersih':'Net balance','Pendapatan':'Income','Pengeluaran':'Expenses',
 'Pengeluaran per kategori':'Expenses by category','Transaksi':'Transactions','Semua tipe':'All types','Semua kategori':'All categories',

@@ -38,17 +38,20 @@ const auth = async (req, res, next) => { // token memuat versi sesi: ganti passw
   let p;
   try { p = jwt.verify(req.cookies.token, SECRET); const { rows } = await pool.query('SELECT token_version FROM users WHERE id=$1', [p.uid]); if (!rows[0] || rows[0].token_version !== (p.v || 0)) p = null; } catch { p = null; }
   if (!p) return res.status(401).json({ error: 'Belum login' });
-  req.uid = p.uid; login(res, p.uid, p.v || 0); next();
+  req.uid = p.uid; req.rem = Boolean(p.rem); login(res, p.uid, p.v || 0, req.rem); next();
 };
 const COOKIE = { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' };
-const login = (res, uid, v = 0) => res.cookie('token', jwt.sign({ uid, v }, SECRET, { expiresIn: '30m' }), COOKIE);
+const REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
+const login = (res, uid, v = 0, rem = false) => res.cookie('token',
+  jwt.sign(rem ? { uid, v, rem: true } : { uid, v }, SECRET, { expiresIn: rem ? '30d' : '30m' }),
+  rem ? { ...COOKIE, maxAge: REMEMBER_MS } : COOKIE);
 const INT_MAX = 2147483647; // batas tipe INT PostgreSQL
 const pid = v => { const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > INT_MAX) throw Object.assign(new Error('ID tidak valid'), { status: 404 }); return n; };
 const idField = z.coerce.number().int().min(1).max(INT_MAX);
 
 const validDate = s => { try { return /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s; } catch { return false; } };
 const date = z.string().refine(validDate);
-const credSchema = z.object({ email: z.string().email().max(255).transform(s => s.toLowerCase()), password: z.string().min(8).max(72) });
+const credSchema = z.object({ email: z.string().email().max(255).transform(s => s.toLowerCase()), password: z.string().min(8).max(72), remember: z.boolean().optional().default(false) });
 
 // ---- Auth ----
 app.post('/api/auth/register', wrap(async (req, res) => {
@@ -56,7 +59,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   try {
     const { rows } = await pool.query('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id,name,email,currency',
       [name, c.email, await bcrypt.hash(c.password, 12)]);
-    login(res, rows[0].id); res.status(201).json(rows[0]);
+    login(res, rows[0].id, 0, c.remember); res.status(201).json({ ...rows[0], remember: c.remember });
   } catch (e) { if (e.code === '23505') throw Object.assign(new Error('Email sudah terdaftar'), { status: 409 }); throw e; }
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
@@ -64,12 +67,12 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [c.email]);
   if (!(await bcrypt.compare(c.password, rows[0] ? rows[0].password_hash : DUMMY)) || !rows[0])
     throw Object.assign(new Error('Email atau password salah'), { status: 401 });
-  login(res, rows[0].id, rows[0].token_version); res.json({ id: rows[0].id, name: rows[0].name, email: rows[0].email, currency: rows[0].currency });
+  login(res, rows[0].id, rows[0].token_version, c.remember); res.json({ id: rows[0].id, name: rows[0].name, email: rows[0].email, currency: rows[0].currency, remember: c.remember });
 }));
 app.post('/api/auth/logout', (req, res) => res.clearCookie('token', COOKIE).json({ ok: true }));
 app.get('/api/auth/me', auth, wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT id,name,email,currency FROM users WHERE id=$1', [req.uid]);
-  rows[0] ? res.json(rows[0]) : res.status(401).json({ error: 'Belum login' });
+  rows[0] ? res.json({ ...rows[0], remember: req.rem }) : res.status(401).json({ error: 'Belum login' });
 }));
 
 // ---- Kategori ----
@@ -151,7 +154,7 @@ app.put('/api/profile', auth, wrap(async (req, res) => {
   const u = (await pool.query('SELECT * FROM users WHERE id=$1', [req.uid])).rows[0];
   if (d.email !== u.email && !(d.current_password && await bcrypt.compare(d.current_password, u.password_hash)))
     throw Object.assign(new Error('Password saat ini salah'), { status: 403 });
-  try { res.json((await pool.query('UPDATE users SET name=$1,email=$2,currency=$3 WHERE id=$4 RETURNING id,name,email,currency', [d.name, d.email, d.currency || u.currency, req.uid])).rows[0]); }
+  try { res.json({ ...(await pool.query('UPDATE users SET name=$1,email=$2,currency=$3 WHERE id=$4 RETURNING id,name,email,currency', [d.name, d.email, d.currency || u.currency, req.uid])).rows[0], remember: req.rem }); }
   catch (e) { if (e.code === '23505') throw Object.assign(new Error('Email sudah terdaftar'), { status: 409 }); throw e; }
 }));
 app.delete('/api/profile', auth, wrap(async (req, res) => {
@@ -171,7 +174,7 @@ app.put('/api/profile/password', auth, wrap(async (req, res) => {
   const u = (await pool.query('SELECT * FROM users WHERE id=$1', [req.uid])).rows[0];
   if (!(await bcrypt.compare(d.current_password, u.password_hash))) throw Object.assign(new Error('Password saat ini salah'), { status: 403 });
   const v = (await pool.query('UPDATE users SET password_hash=$1, token_version=token_version+1 WHERE id=$2 RETURNING token_version', [await bcrypt.hash(d.new_password, 12), req.uid])).rows[0].token_version;
-  res.removeHeader('Set-Cookie'); login(res, req.uid, v); // satu cookie saja; perangkat ini tetap masuk, perangkat lain otomatis keluar
+  res.removeHeader('Set-Cookie'); login(res, req.uid, v, req.rem); // satu cookie saja; perangkat ini tetap masuk, perangkat lain otomatis keluar
   res.json({ ok: true });
 }));
 

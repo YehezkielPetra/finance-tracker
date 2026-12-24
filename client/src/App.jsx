@@ -33,15 +33,18 @@ function Root() {
     const { t, notify } = latest.current; notify({ title: t('Sesi berakhir'), description: t('Silakan masuk kembali.') });
   }, []);
 
-  // Saat web dibuka: jika semua tab sebelumnya sudah ditutup (bukan reload & tidak ada tab lain yang hidup) -> wajib login ulang
+  // Saat web dibuka: sesi "Ingat saya" (30 hari) langsung aktif. Sesi biasa wajib login ulang jika semua tab sebelumnya sudah ditutup.
   useEffect(() => {
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fin-app') : null; let pong = false;
     if (bc) bc.onmessage = e => { if (e.data === 'ping') bc.postMessage('pong'); else pong = true; };
     (async () => {
+      const me = await api('/auth/me').catch(() => null);
+      if (!me) return setUser(null);
+      if (me.remember) return setUser(me);
       const nav = performance.getEntriesByType('navigation')[0]?.type;
       let alive = nav === 'reload' || nav === 'back_forward';
       if (!alive && bc) { bc.postMessage('ping'); await new Promise(r => setTimeout(r, 300)); alive = pong; }
-      if (alive) api('/auth/me').then(setUser).catch(() => setUser(null));
+      if (alive) setUser(me);
       else { await api('/auth/logout', { method: 'POST' }).catch(() => {}); setUser(null); }
     })();
     return () => bc && bc.close();
@@ -50,9 +53,9 @@ function Root() {
   useEffect(() => { if (user) { busy.current = false; if (user.currency) setCurrency(user.currency); } }, [user, setCurrency]);
   useEffect(() => { const h = () => user && expire(); addEventListener('session-expired', h); return () => removeEventListener('session-expired', h); }, [user, expire]);
 
-  // Tidak aktif: peringatan 1 menit sebelumnya, lalu keluar otomatis. Jika aktif, sesi server diperpanjang berkala.
+  // Tidak aktif: peringatan 1 menit sebelumnya, lalu keluar otomatis (hanya untuk sesi biasa tanpa "Ingat saya").
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user || user.remember) return undefined;
     let last = Date.now(), warned = false, ping = Date.now();
     const bump = () => { last = Date.now(); warned = false; };
     const ev = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'];

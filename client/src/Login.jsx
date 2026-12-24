@@ -6,7 +6,7 @@ import Lightfall from './components/Lightfall.jsx';
 
 export default function Login({ onAuth }) {
   const { t, dark } = useApp(), box = useRef();
-  const [reg, setReg] = useState(false), [f, setF] = useState({ name: '', email: '', password: '', confirm: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [reg, setReg] = useState(false), [f, setF] = useState({ name: '', email: '', password: '', confirm: '' }), [rem, setRem] = useState(true), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { // halaman login selalu tampil dalam mode gelap
     document.documentElement.classList.add('dark');
     return () => document.documentElement.classList.toggle('dark', dark);
@@ -18,7 +18,7 @@ export default function Login({ onAuth }) {
     if (reg && f.password !== f.confirm) { setErr(t('Konfirmasi password tidak cocok')); shake(); return; }
     setBusy(true);
     try {
-      const u = await api('/auth/' + (reg ? 'register' : 'login'), { method: 'POST', body: reg ? { name: f.name, email: f.email, password: f.password } : { email: f.email, password: f.password } });
+      const u = await api('/auth/' + (reg ? 'register' : 'login'), { method: 'POST', body: reg ? { name: f.name, email: f.email, password: f.password, remember: rem } : { email: f.email, password: f.password, remember: rem } });
       await scribble(async () => { onAuth(u); await new Promise(r => setTimeout(r, 450)); });
     } catch (er) { setErr(t(er.message)); shake(); setBusy(false); }
   };
@@ -45,6 +45,10 @@ export default function Login({ onAuth }) {
           <Input label="Email" type="email" value={f.email} onChange={set('email')} />
           <Input label={t(reg ? 'Password (min. 8 karakter)' : 'Password')} type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
           {reg && <Input label={t('Konfirmasi password')} type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />}
+          <label className="flex items-center gap-2 pt-1 text-sm muted cursor-pointer select-none">
+            <input type="checkbox" checked={rem} onChange={e => setRem(e.target.checked)} className="w-4 h-4 rounded accent-[#c9a55c] cursor-pointer" />
+            <span>{t('Ingat saya (30 hari)')}</span>
+          </label>
           <p className="text-sm neg min-h-[1.25rem]">{err}</p>
           <button className="squash btn-gold w-full py-3" disabled={busy}>{t(reg ? 'Daftar' : 'Masuk')}</button>
           <button type="button" className="text-sm muted w-full" onClick={() => { setReg(!reg); setF(x => ({ ...x, confirm: '' })); setErr(''); }}>{t(reg ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar')}</button>
