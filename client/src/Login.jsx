@@ -45,9 +45,12 @@ export default function Login({ onAuth }) {
           <Input label="Email" type="email" value={f.email} onChange={set('email')} />
           <Input label={t(reg ? 'Password (min. 8 karakter)' : 'Password')} type="password" autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
           {reg && <Input label={t('Konfirmasi password')} type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />}
-          <label className="flex items-center gap-2 pt-1 text-sm muted cursor-pointer select-none">
-            <input type="checkbox" checked={rem} onChange={e => setRem(e.target.checked)} className="w-4 h-4 rounded accent-[#c9a55c] cursor-pointer" />
-            <span>{t('Ingat saya (30 hari)')}</span>
+          <label className="chk flex items-center gap-2.5 pt-1 text-sm muted cursor-pointer select-none">
+            <input type="checkbox" checked={rem} onChange={e => setRem(e.target.checked)} className="sr-only" />
+            <span className="chk__box" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2 4.8 8.8 9.8 3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <span>{t('Ingat saya')}</span>
           </label>
           <p className="text-sm neg min-h-[1.25rem]">{err}</p>
           <button className="squash btn-gold w-full py-3" disabled={busy}>{t(reg ? 'Daftar' : 'Masuk')}</button>

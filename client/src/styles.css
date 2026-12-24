@@ -132,3 +132,13 @@ input[type=number]{-moz-appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 @media(pointer:coarse){.pill{height:40px}.icon-btn{width:40px;height:40px}}
+
+/* animated checkbox */
+.chk__box{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1px solid var(--pbd2);background:var(--pin);color:var(--acc-ink);transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .15s var(--ease)}
+.chk:hover .chk__box{border-color:var(--acc)}
+.chk:active .chk__box{transform:scale(.9)}
+.chk input:focus-visible+.chk__box{outline:2px solid var(--acc);outline-offset:2px}
+.chk__box path{stroke-dasharray:14;stroke-dashoffset:14;transition:stroke-dashoffset .22s var(--ease)}
+.chk input:checked+.chk__box{background:var(--acc);border-color:var(--acc);animation:chk-pop .24s var(--ease)}
+.chk input:checked+.chk__box path{stroke-dashoffset:0}
+@keyframes chk-pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
