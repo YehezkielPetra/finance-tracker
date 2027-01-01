@@ -142,3 +142,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .chk input:checked+.chk__box{background:var(--acc);border-color:var(--acc);animation:chk-pop .24s var(--ease)}
 .chk input:checked+.chk__box path{stroke-dashoffset:0}
 @keyframes chk-pop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+/* skeleton loading */
+.skel{display:block;border-radius:8px;background:linear-gradient(90deg,var(--pin) 25%,var(--hl) 50%,var(--pin) 75%);background-size:200% 100%;animation:skel 1.3s ease-in-out infinite}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none;background:var(--pin)}}

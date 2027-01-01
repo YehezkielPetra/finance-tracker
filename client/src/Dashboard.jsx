@@ -47,6 +47,7 @@ export default function Dashboard({ user, onLogout, onProfile }) {
   const [sum, setSum] = useState({ income: 0, expense: 0, balance: 0, periodBalance: 0, byCategory: [] }), [modal, setModal] = useState(null), [hide, setHide] = useState(() => localStorage.hideBalance === '1'), [tick, setTick] = useState(0);
   const [bc, setBc] = useState(''), [ba, setBa] = useState(''), [cn, setCn] = useState(''), [ct, setCt] = useState('expense');
   const PAGE = 50, [lim, setLim] = useState(PAGE), [dq, setDq] = useState(''), [busy, setBusy] = useState(''), [ren, setRen] = useState(null);
+  const [loadSum, setLoadSum] = useState(true), [loadTx, setLoadTx] = useState(true), prevRange = useRef(''), prevTxKey = useRef('');
   const guard = (k, fn) => async e => { e?.preventDefault?.(); if (busy) return; setBusy(k); try { await fn(e); } finally { setBusy(''); } }; // cegah klik ganda
   const refresh = () => setTick(x => x + 1), month = from.slice(0, 7), out = e => e.status === 401 && onLogout();
   const budCats = cats.filter(c => c.type !== 'income'), typeOpts = [['expense', 'Pengeluaran'], ['income', 'Pendapatan'], ['both', 'Keduanya']].map(([value, l]) => ({ value, label: t(l) }));
@@ -58,14 +59,22 @@ export default function Dashboard({ user, onLogout, onProfile }) {
   useEffect(() => { const id = setTimeout(() => setDq(f.q), 300); return () => clearTimeout(id); }, [f.q]); // debounce pencarian
   useEffect(() => setLim(PAGE), [from, to, f.type, f.cat, dq]);
   useEffect(() => { // data yang tidak bergantung pada filter transaksi
-    if (!from || !to) return; let alive = true; const get = (p, set) => api(p).then(x => alive && set(x)).catch(out);
-    get(`/summary?from=${from}&to=${to}`, setSum);
-    get('/budgets?month=' + month, setBuds); get('/recurring', setRecs); get('/trend?months=6&end=' + month, setTrend);
+    if (!from || !to) return; let alive = true;
+    const key = `${from}|${to}`; if (prevRange.current !== key) { prevRange.current = key; setLoadSum(true); }
+    const get = (p, set) => api(p).then(x => alive && set(x)).catch(out);
+    Promise.all([
+      get(`/summary?from=${from}&to=${to}`, setSum),
+      get('/budgets?month=' + month, setBuds),
+      get('/recurring', setRecs),
+      get('/trend?months=6&end=' + month, setTrend)
+    ]).finally(() => alive && setLoadSum(false));
     return () => { alive = false; };
   }, [from, to, tick]);
   useEffect(() => { // daftar transaksi (minta limit+1 untuk mengetahui masih ada data lagi atau tidak)
     if (!from || !to) return; let alive = true;
-    api('/transactions?' + new URLSearchParams({ from, to, type: f.type, category_id: f.cat, q: dq, limit: lim + 1 })).then(x => alive && setRows(x)).catch(out);
+    const key = `${from}|${to}|${f.type}|${f.cat}|${dq}`; if (prevTxKey.current !== key) { prevTxKey.current = key; setLoadTx(true); }
+    api('/transactions?' + new URLSearchParams({ from, to, type: f.type, category_id: f.cat, q: dq, limit: lim + 1 }))
+      .then(x => alive && setRows(x)).catch(out).finally(() => alive && setLoadTx(false));
     return () => { alive = false; };
   }, [from, to, f.type, f.cat, dq, lim, tick]);
 
@@ -115,17 +124,18 @@ export default function Dashboard({ user, onLogout, onProfile }) {
         <section className="grid grid-cols-2 gap-3">
           <div className="card hero enter col-span-2 p-5 sm:p-6"><p className="lbl">{t('Saldo bersih')}</p>
             <button type="button" className="bal-eye" aria-pressed={hide} aria-label={t(hide ? 'Tampilkan saldo' : 'Sembunyikan saldo')} onClick={() => setHide(h => !h)}><Eye off={hide} /></button>
-            <Money id="s-bal" v={sum.balance} hide={hide} cls={!hide && sum.balance < 0 ? 'neg' : ''} />
-            <p className="text-xs muted mt-2">{t('Periode ini')}: {hide ? `${curSym} ••••••` : `${sum.periodBalance > 0 ? '+' : sum.periodBalance < 0 ? '−' : ''}${rp(Math.abs(sum.periodBalance || 0))}`}</p></div>
-          <div className="card stat-in enter p-4" style={{ animationDelay: '50ms' }}><p className="lbl">{t('Pendapatan')}</p><Money id="s-in" v={sum.income} hide={hide} /></div>
-          <div className="card stat-out enter p-4" style={{ animationDelay: '100ms' }}><p className="lbl">{t('Pengeluaran')}</p><Money id="s-out" v={sum.expense} hide={hide} /></div>
+            {loadSum ? <><span className="skel h-11 w-48 mt-2" /><span className="skel h-4 w-32 mt-3" /></> : <>
+              <Money id="s-bal" v={sum.balance} hide={hide} cls={!hide && sum.balance < 0 ? 'neg' : ''} />
+              <p className="text-xs muted mt-2">{t('Periode ini')}: {hide ? `${curSym} ••••••` : `${sum.periodBalance > 0 ? '+' : sum.periodBalance < 0 ? '−' : ''}${rp(Math.abs(sum.periodBalance || 0))}`}</p></>}</div>
+          <div className="card stat-in enter p-4" style={{ animationDelay: '50ms' }}><p className="lbl">{t('Pendapatan')}</p>{loadSum ? <span className="skel h-8 w-28 mt-1" /> : <Money id="s-in" v={sum.income} hide={hide} />}</div>
+          <div className="card stat-out enter p-4" style={{ animationDelay: '100ms' }}><p className="lbl">{t('Pengeluaran')}</p>{loadSum ? <span className="skel h-8 w-28 mt-1" /> : <Money id="s-out" v={sum.expense} hide={hide} />}</div>
         </section>
         <section className="card p-5"><p className="lbl mb-3">{t('Pengeluaran per kategori')}</p>
-          <div className="space-y-3">{sum.byCategory.length ? sum.byCategory.map((c, i) => <div key={c.name} className="enter" style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }}>
+          <div className="space-y-3">{loadSum ? [0, 1, 2].map(i => <div key={i} className="space-y-2"><div className="flex justify-between"><span className="skel h-4 w-28" /><span className="skel h-4 w-20" /></div><span className="skel h-2 w-full rounded-full" /></div>) : sum.byCategory.length ? sum.byCategory.map((c, i) => <div key={c.name} className="enter" style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }}>
             <div className="flex justify-between text-sm"><span>{t(c.name)}</span><span>{rp(c.total)}</span></div>
             <div className="h-2 rounded-full trk overflow-hidden"><div className={`bar fillg ${i === 0 ? 'lead' : ''} h-full rounded-full`} style={{ transform: `scaleX(${c.total / bmax})` }} /></div></div>) : <p className="text-sm muted">{t('Belum ada pengeluaran')}</p>}</div></section>
         <section className="card p-5"><p className="lbl mb-3">{t('Budget bulanan')}</p>
-          <div className="space-y-3 mb-4">{buds.length ? buds.map(b => { const k = b.spent / b.amount; return <div key={b.category_id} className="enter">
+          <div className="space-y-3 mb-4">{loadSum ? [0, 1].map(i => <div key={i} className="space-y-2"><div className="flex justify-between"><span className="skel h-4 w-24" /><span className="skel h-4 w-28" /></div><span className="skel h-2 w-full rounded-full" /></div>) : buds.length ? buds.map(b => { const k = b.spent / b.amount; return <div key={b.category_id} className="enter">
             <div className="flex justify-between gap-2 text-sm"><span className="truncate">{t(b.name)}</span><span className="whitespace-nowrap muted">{rp(b.spent)} / {rp(b.amount)}</span></div>
             <div className="flex items-center gap-2 mt-1"><div className="h-2 flex-1 rounded-full trk overflow-hidden"><div className={`bar bud ${k >= 1 ? 'over' : k >= .8 ? 'warn' : ''} h-full rounded-full`} style={{ transform: `scaleX(${Math.min(1, k)})` }} /></div>
               <button type="button" className="icon-btn" aria-label={t('Hapus')} onClick={async () => { await api('/budgets/' + b.category_id, { method: 'DELETE' }); refresh(); }}><Icon n="x" /></button></div></div>; }) : <p className="text-sm muted">{t('Belum ada budget')}</p>}</div>
@@ -140,7 +150,7 @@ export default function Dashboard({ user, onLogout, onProfile }) {
         <section className="card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><p className="lbl">{t('Tren 6 bulan')}</p>
             <div className="flex gap-3 text-sm muted"><span className="flex items-center gap-1"><i className="dot" style={{ background: 'var(--muted)' }} />{t('Pendapatan')}</span><span className="flex items-center gap-1"><i className="dot" style={{ background: 'var(--acc)' }} />{t('Pengeluaran')}</span></div></div>
-          <Trend rows={trend} /></section>
+          {loadSum ? <div className="h-[280px] flex items-end justify-around gap-4 px-6 pb-6 pt-8">{[65, 82, 58, 90, 72, 85].map((h, i) => <div key={i} className="flex items-end gap-1.5 h-full flex-1 justify-center"><span className="skel w-6" style={{ height: h + '%' }} /><span className="skel w-6" style={{ height: Math.round(h * .55) + '%' }} /></div>)}</div> : <Trend rows={trend} />}</section>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-medium">{t('Transaksi')}</h2><CsvTools from={from} to={to} onDone={refresh} /></div>
         <div className="card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
           <DatePicker mode="month" label={t('Bulan')} value={month} onChange={pickMonth} />
@@ -151,7 +161,7 @@ export default function Dashboard({ user, onLogout, onProfile }) {
           <Input cls="col-span-2 sm:col-span-1" label={t('Cari catatan…')} value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
         </div>
         <p className="text-sm muted leading-relaxed"><span className="font-medium ink">{t('Periode')}: {fmtDate(from)} – {fmtDate(to)}</span> · {t('Zona waktu Anda')}: {tz.name} ({tz.off})<br />{t('Tanggal transaksi disimpan sebagai tanggal kalender dan tampil sama di semua zona waktu.')}</p>
-        <ul className="scroll space-y-3">{rows.length ? rows.slice(0, lim).map((r, i) => <li key={r.id} onClick={() => setModal(r)} style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }} className={`card row ${r.type === 'income' ? 'in' : 'out'} enter !p-3 flex items-center justify-between cursor-pointer squash`}>
+        <ul className="scroll space-y-3" aria-busy={loadTx}>{loadTx ? [0, 1, 2, 3].map(i => <li key={i} className="card !p-3 flex items-center justify-between"><div className="space-y-2 flex-1 pr-6"><span className="skel h-4 w-32" /><span className="skel h-3.5 w-48" /></div><span className="skel h-5 w-24" /></li>) : rows.length ? rows.slice(0, lim).map((r, i) => <li key={r.id} onClick={() => setModal(r)} style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }} className={`card row ${r.type === 'income' ? 'in' : 'out'} enter !p-3 flex items-center justify-between cursor-pointer squash`}>
           <div className="min-w-0"><p className="font-medium truncate">{t(r.category_name)}</p><p className="text-sm muted truncate">{fmtDate(r.transaction_date)}{r.note ? ' · ' + r.note : ''}</p></div>
           <p className={'font-medium whitespace-nowrap pl-3 ' + (r.type === 'income' ? 'inc' : 'exp')}>{r.type === 'income' ? '+' : '−'}{rp(r.amount)}</p></li>) : <div className="text-center py-6 space-y-2"><p className="text-sm muted">{t('Tidak ada transaksi')}</p>{!f.type && !f.cat && !dq && <button type="button" className="squash pill" onClick={() => shiftMonth(-1)}>{t('Lihat bulan sebelumnya')}</button>}</div>}</ul>
         {rows.length > lim && <button type="button" className="squash pill w-full" onClick={() => setLim(l => l + PAGE)}>{t('Muat lebih banyak')}</button>}
