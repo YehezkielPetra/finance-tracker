@@ -41,10 +41,10 @@ function Trend({ rows }) {
 }
 
 export default function Dashboard({ user, onLogout, onProfile }) {
-  const { t, rp, currency, fmtDate, fmtMonth, tz } = useApp(), notify = useToast(), n = new Date();
+  const { t, rp, currency, curSym, fmtDate, fmtMonth, tz } = useApp(), notify = useToast(), n = new Date();
   const [from, setFrom] = useState(ymd(new Date(n.getFullYear(), n.getMonth(), 1))), [to, setTo] = useState(ymd(new Date(n.getFullYear(), n.getMonth() + 1, 0)));
   const [f, setF] = useState({ type: '', cat: '', q: '' }), [cats, setCats] = useState([]), [rows, setRows] = useState([]), [buds, setBuds] = useState([]), [recs, setRecs] = useState([]), [trend, setTrend] = useState([]);
-  const [sum, setSum] = useState({ income: 0, expense: 0, balance: 0, byCategory: [] }), [modal, setModal] = useState(null), [hide, setHide] = useState(() => localStorage.hideBalance === '1'), [tick, setTick] = useState(0);
+  const [sum, setSum] = useState({ income: 0, expense: 0, balance: 0, periodBalance: 0, byCategory: [] }), [modal, setModal] = useState(null), [hide, setHide] = useState(() => localStorage.hideBalance === '1'), [tick, setTick] = useState(0);
   const [bc, setBc] = useState(''), [ba, setBa] = useState(''), [cn, setCn] = useState(''), [ct, setCt] = useState('expense');
   const PAGE = 50, [lim, setLim] = useState(PAGE), [dq, setDq] = useState(''), [busy, setBusy] = useState(''), [ren, setRen] = useState(null);
   const guard = (k, fn) => async e => { e?.preventDefault?.(); if (busy) return; setBusy(k); try { await fn(e); } finally { setBusy(''); } }; // cegah klik ganda
@@ -93,13 +93,20 @@ export default function Dashboard({ user, onLogout, onProfile }) {
   const addCat = guard('cat', async () => { try { await api('/categories', { method: 'POST', body: { name: cn, type: ct } }); notify({ title: t('Kategori ditambahkan'), description: cn }); setCn(''); refresh(); } catch (er) { fail(er); } });
   const rename = guard('ren', async () => { const name = ren.name.trim(); if (!name) return; try { await api('/categories/' + ren.id, { method: 'PUT', body: { name, type: ren.type } }); setRen(null); refresh(); } catch (er) { fail(er); } });
   const pickMonth = v => { const [y, m] = v.split('-').map(Number); if (y) { setFrom(ymd(new Date(y, m - 1, 1))); setTo(ymd(new Date(y, m, 0))); } };
+  const shiftMonth = delta => { const [y, m] = month.split('-').map(Number); const d = new Date(y, m - 1 + delta, 1); setFrom(ymd(d)); setTo(ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))); };
   const bmax = Math.max(1, ...sum.byCategory.map(c => c.total));
 
   return (<div className="dash-ui">
     <div className="lg:grid lg:grid-cols-[5fr_7fr] min-h-screen">
       <aside className="scrim lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto p-5 lg:p-9 space-y-5">
         <header className="flex flex-wrap gap-3 items-center justify-between">
-          <div><p className="muted text-sm">{user.name}</p><h1 className="text-[28px] leading-8 font-medium">{fmtMonth(+month.slice(0, 4), +month.slice(5, 7), { month: 'long', year: 'numeric' })}</h1></div>
+          <div><p className="muted text-sm">{user.name}</p>
+            <div className="flex items-center gap-1">
+              <h1 className="text-[28px] leading-8 font-medium">{fmtMonth(+month.slice(0, 4), +month.slice(5, 7), { month: 'long', year: 'numeric' })}</h1>
+              <button type="button" className="icon-btn" aria-label={t('Bulan sebelumnya')} onClick={() => shiftMonth(-1)}><Icon n="left" /></button>
+              <button type="button" className="icon-btn" aria-label={t('Bulan berikutnya')} onClick={() => shiftMonth(1)}><Icon n="right" /></button>
+            </div>
+          </div>
           <div className="flex gap-2"><LangButton />
             <ThemeButton />
             <button className="squash pill" onClick={onProfile}>{t('Profil')}</button>
@@ -108,7 +115,8 @@ export default function Dashboard({ user, onLogout, onProfile }) {
         <section className="grid grid-cols-2 gap-3">
           <div className="card hero enter col-span-2 p-5 sm:p-6"><p className="lbl">{t('Saldo bersih')}</p>
             <button type="button" className="bal-eye" aria-pressed={hide} aria-label={t(hide ? 'Tampilkan saldo' : 'Sembunyikan saldo')} onClick={() => setHide(h => !h)}><Eye off={hide} /></button>
-            <Money id="s-bal" v={sum.balance} hide={hide} cls={!hide && sum.balance < 0 ? 'neg' : ''} /></div>
+            <Money id="s-bal" v={sum.balance} hide={hide} cls={!hide && sum.balance < 0 ? 'neg' : ''} />
+            <p className="text-xs muted mt-2">{t('Periode ini')}: {hide ? `${curSym} ••••••` : `${sum.periodBalance > 0 ? '+' : sum.periodBalance < 0 ? '−' : ''}${rp(Math.abs(sum.periodBalance || 0))}`}</p></div>
           <div className="card stat-in enter p-4" style={{ animationDelay: '50ms' }}><p className="lbl">{t('Pendapatan')}</p><Money id="s-in" v={sum.income} hide={hide} /></div>
           <div className="card stat-out enter p-4" style={{ animationDelay: '100ms' }}><p className="lbl">{t('Pengeluaran')}</p><Money id="s-out" v={sum.expense} hide={hide} /></div>
         </section>
@@ -145,7 +153,7 @@ export default function Dashboard({ user, onLogout, onProfile }) {
         <p className="text-sm muted leading-relaxed"><span className="font-medium ink">{t('Periode')}: {fmtDate(from)} – {fmtDate(to)}</span> · {t('Zona waktu Anda')}: {tz.name} ({tz.off})<br />{t('Tanggal transaksi disimpan sebagai tanggal kalender dan tampil sama di semua zona waktu.')}</p>
         <ul className="scroll space-y-3">{rows.length ? rows.slice(0, lim).map((r, i) => <li key={r.id} onClick={() => setModal(r)} style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }} className={`card row ${r.type === 'income' ? 'in' : 'out'} enter !p-3 flex items-center justify-between cursor-pointer squash`}>
           <div className="min-w-0"><p className="font-medium truncate">{t(r.category_name)}</p><p className="text-sm muted truncate">{fmtDate(r.transaction_date)}{r.note ? ' · ' + r.note : ''}</p></div>
-          <p className={'font-medium whitespace-nowrap pl-3 ' + (r.type === 'income' ? 'inc' : 'exp')}>{r.type === 'income' ? '+' : '−'}{rp(r.amount)}</p></li>) : <p className="text-sm muted text-center py-6">{t('Tidak ada transaksi')}</p>}</ul>
+          <p className={'font-medium whitespace-nowrap pl-3 ' + (r.type === 'income' ? 'inc' : 'exp')}>{r.type === 'income' ? '+' : '−'}{rp(r.amount)}</p></li>) : <div className="text-center py-6 space-y-2"><p className="text-sm muted">{t('Tidak ada transaksi')}</p>{!f.type && !f.cat && !dq && <button type="button" className="squash pill" onClick={() => shiftMonth(-1)}>{t('Lihat bulan sebelumnya')}</button>}</div>}</ul>
         {rows.length > lim && <button type="button" className="squash pill w-full" onClick={() => setLim(l => l + PAGE)}>{t('Muat lebih banyak')}</button>}
         <section className="card p-5"><p className="lbl mb-3">{t('Kategori saya')}</p>
           <ul className="flex flex-wrap gap-2 mb-4">{cats.map((c, i) => <li key={c.id} className={`enter chip ${c.builtin ? '' : 'edit'}`} style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }} onClick={() => !c.builtin && setRen({ id: c.id, name: c.name, type: c.type })}>{t(c.name)}</li>)}</ul>

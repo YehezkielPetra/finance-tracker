@@ -139,13 +139,15 @@ app.delete('/api/transactions/:id', auth, wrap(async (req, res) => {
 // ---- Ringkasan ----
 app.get('/api/summary', auth, wrap(async (req, res) => {
   const { from, to } = parse(z.object({ from: date, to: date }), req.query);
-  const t = await pool.query(`SELECT COALESCE(SUM(amount) FILTER (WHERE type='income'),0) AS income,
-    COALESCE(SUM(amount) FILTER (WHERE type='expense'),0) AS expense FROM transactions
-    WHERE user_id=$1 AND transaction_date BETWEEN $2 AND $3`, [req.uid, from, to]);
+  const t = await pool.query(`SELECT
+    COALESCE(SUM(amount) FILTER (WHERE type='income' AND transaction_date >= $2),0) AS income,
+    COALESCE(SUM(amount) FILTER (WHERE type='expense' AND transaction_date >= $2),0) AS expense,
+    COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) AS balance
+    FROM transactions WHERE user_id=$1 AND transaction_date <= $3`, [req.uid, from, to]);
   const b = await pool.query(`SELECT c.name, SUM(t.amount) AS total FROM transactions t JOIN categories c ON c.id=t.category_id
     WHERE t.user_id=$1 AND t.type='expense' AND t.transaction_date BETWEEN $2 AND $3 GROUP BY c.name ORDER BY total DESC`, [req.uid, from, to]);
-  const income = Number(t.rows[0].income), expense = Number(t.rows[0].expense);
-  res.json({ income, expense, balance: income - expense, byCategory: b.rows.map(r => ({ name: r.name, total: Number(r.total) })) });
+  const income = Number(t.rows[0].income), expense = Number(t.rows[0].expense), balance = Number(t.rows[0].balance);
+  res.json({ income, expense, balance, periodBalance: income - expense, byCategory: b.rows.map(r => ({ name: r.name, total: Number(r.total) })) });
 }));
 
 // ---- Profil ----

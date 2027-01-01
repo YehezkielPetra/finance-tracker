@@ -81,7 +81,9 @@ test('transaksi: CRUD, validasi, filter, ringkasan', async () => {
   assert.equal((await A.req('GET', '/api/transactions?q=siang')).data.length, 1);
   assert.equal((await A.req('GET', '/api/transactions?from=2026-12-01&to=2026-12-31')).data.length, 2);
   r = await A.req('GET', '/api/summary?from=2026-12-01&to=2026-12-31');
-  assert.deepEqual([r.data.income, r.data.expense, r.data.balance], [5000000, 150000, 4850000]);
+  assert.deepEqual([r.data.income, r.data.expense, r.data.balance, r.data.periodBalance], [5000000, 150000, 4800000, 4850000]);
+  const nextMonth = await A.req('GET', '/api/summary?from=2027-01-01&to=2027-01-31');
+  assert.deepEqual([nextMonth.data.income, nextMonth.data.expense, nextMonth.data.balance, nextMonth.data.periodBalance], [0, 0, 4800000, 0]);
   assert.deepEqual(r.data.byCategory, [{ name: 'Makan & Minum', total: 150000 }]);
   assert.equal((await A.req('GET', '/api/summary?from=2026-02-31&to=2026-12-31')).status, 400);
   r = await A.req('PUT', '/api/transactions/' + idExpense, tx({ amount: 200000, category_id: makan, transaction_date: '2026-12-05', note: 'Makan siang' })); assert.equal(r.status, 200);
